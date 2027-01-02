@@ -19,8 +19,8 @@ export async function notifyHotLead(store: Store, mail: MailConnector, result: P
   const subject = `🔥 Hot lead: ${result.lead.name} — ${result.lead.project ?? "project"}`;
   const body = [
     result.alert,
-    result.returningClient ? "Returning client — pehle bhi rabta kar chuka hai." : "",
-    result.quote ? `Quote draft #${result.quote.id} approval ke liye dashboard mein ready hai. Bina approval client ko kuch nahi gaya.` : "",
+    result.returningClient ? "Returning client — this contact has enquired before." : "",
+    result.quote ? `Quote draft #${result.quote.id} is ready for approval in the dashboard. Nothing has been sent to the client.` : "",
     `Client: ${result.lead.email}`,
   ].filter(Boolean).join("\n");
   try {

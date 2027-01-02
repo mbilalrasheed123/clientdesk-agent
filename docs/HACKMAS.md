@@ -1,61 +1,54 @@
-# ClientDesk — Fly.io Hack-mas status & Sprite plan
+# ClientDesk — Fly.io Hack-mas status
 
 ## Honest timeline
 - **25 Dec 2026 (prep, before event window):** backend (qualifier, quote
   engine, approval gate, KB, templates, spam filter, scheduler, weekly
-  report), React dashboard, tests (20/20), demo script. Prepared early at
-  the owner's request — stated plainly here, not backdated or hidden.
-- **26 Dec 2026:** Fly.io sign-in done (owner's Google account, $1 welcome
-  credit, **no payment card added**). Owner created a Sprites token himself
-  and connected it securely (value never in this repo). Sprite creation then
-  demanded a payment card despite the $1 credit, so it was stopped — no card
-  added, nothing charged, no Sprite exists yet. A prepaid card attempt was
-  rejected by Fly the same day; owner will add a non-prepaid card himself.
-- **Submission deadline:** 1 January 2027, midnight PST (official Hack-mas
-  page rechecked 26 Dec; an earlier 4 Jan reading was corrected). Prizes on
-  that page: Grand $2,500 / Second $1,500 / Ugliest Sweater $1,000.
-  Submission needs public repo + demo video + `#FlyioHackmas`.
+  report), React dashboard, tests, demo script. Prepared early at the
+  owner's request — stated plainly, not backdated.
+- **30 Dec 2026:** Sprite `clientdesk` created and backend deployed
+  (service on port 8080, dashboard served at `/`).
+- **31 Dec 2026:** Google Workspace connector was not available for this
+  org (support ticket T-24926 filed). Owner instead connected the
+  **Google Gemini Sprites connector**, granted only to Sprites with the
+  `clientdesk` name prefix, entering the API key himself in Fly.
+  `src/gemini.ts` now auto-discovers that connector through the gateway
+  list endpoint and calls `generateContent` through the gateway — no
+  Authorization header from this code, key never on the Sprite.
+- **Submission deadline:** 1 January 2027, midnight PST.
 
-## What runs where (target architecture)
-- **Sprite** (Fly hardware-isolated persistent Linux VM, default 8 CPU /
-  8 GB RAM / 100 GB disk): this repo — Node backend (`src/`, zero
-  dependencies) + built React dashboard (`frontend/`).
-- **Google connector** (Sprites connector gateway): Gmail + Calendar.
-  The connector holds the Google credentials outside the Sprite; the
-  agent calls through Fly's gateway. No Google key/token ever enters
-  the Sprite, this repo, or the frontend bundle.
-- **Model:** free tier first (Gemini BYOK connector if used); key via
-  connector gateway / server-side env only. Stop and ask owner before
-  any paid usage.
-
-## Google connector setup (owner steps, not done yet)
-1. Owner creates Sprite `clientdesk` via CLI with his own token
-   (`fly sprites create -o micle clientdesk`). If Fly demands a payment
-   card at any point: stop, do not add one without owner's decision.
-2. Owner creates a Google OAuth client in Google Cloud console with
-   redirect URI `https://api.sprites.dev/v1/oauth/google_workspace/callback`
-   and connects the "Google Workspace" connector in Fly, restricted to
-   this one Sprite. Narrow scopes / a clean test Google account
-   preferred, because an allowed Sprite can act on approved items.
-3. Wire `src/connectors.ts` `SpritesGoogleConnector` stub to the gateway
-   endpoints (list/read inbox, send on approve only, create calendar
-   follow-up). Until then it throws by design — no silent fake sends.
-4. Hello-agent test with a sample inquiry to a test inbox: qualify →
-   draft → owner approves → email + calendar event. No real client mail
-   in demo.
+## What runs where
+- **Sprite** `clientdesk`: this repo, Node backend + dashboard, SQLite.
+- **Gemini connector** (Sprites gateway): qualify + quote/clarify draft.
+  Model default `gemini-3.5-flash-lite` (`GEMINI_MODEL` to change).
+  Price guard: a Gemini draft is used only if it carries the exact
+  price-list amount; otherwise the template draft is used. Any gateway
+  failure falls back to the rule-based qualifier and the API result
+  reports `ai.used=false` with the reason — never a silent fake.
+- **Gmail:** live via manual OAuth (owner authorised; credentials only in the Sprite environment). Calendar remains mock.
+- **1 Jan 2027:** professional English dashboard (Terracotta Studio), email-list campaigns with approval-gated paced sending, owner-password protection, and a public live redacted demo at `/demo`.
 
 ## Approval gate (non-negotiable)
-- `processInquiry` never sends. Only `approveQuote` / `approveReminder`
-  send, after explicit owner action in the dashboard.
+- Inquiry processing never sends. Only `approveQuote` /
+  `approveReminder` send, after explicit owner action.
 - Settings cannot disable the gate (`approvalGate` always true, tested).
-- Prices come only from `data/price-list.json`; unknown service = one
-  clarifying question, never an invented quote.
+- Prices come only from `data/price-list.json`.
 
 ## Remaining before submission
-- [x] Owner created Fly Sprites token + connected it securely (26 Dec)
-- [ ] Owner adds non-prepaid card himself, then Sprite creation (card demand = stop/report)
-- [ ] Owner connects Google Workspace connector (OAuth client above)
-- [ ] Wire SpritesGoogleConnector stub to gateway + live hello test
-- [ ] Push this repo structure to the public GitHub repo (owner session)
-- [ ] Record 60s demo video (`docs/DEMO-SCRIPT.md`), owner approves
-- [ ] Submit with `#FlyioHackmas` before 1 Jan 2027 midnight PST
+- [x] Sprite created + backend/dashboard deployed
+- [x] Gemini Sprites connector connected (owner) + wired + live test
+- [ ] Demo access/video approved by owner
+- [ ] Share post + form submission approved by owner
+- [ ] Submit before 1 Jan 2027 midnight PST
+
+## Public demo safety (2027-01-01)
+
+- Public: `GET /demo` (static, fictional sample data, no API calls, cannot
+  send email), `GET /health` (minimal), owner `/login` + one-time
+  `/admin/setup` password claim.
+- Protected by owner auth whenever auth is configured: real dashboard,
+  every `/api/*` route (leads, stats, settings, quotes, campaigns, KB,
+  templates, alerts, follow-ups), `/health/full`, Gmail setup, and every
+  approve/send/settings/scheduler action.
+- Verified by `tests/public-demo-auth.test.ts`: public demo contains no
+  real lead and no `/api/` calls; unauthenticated real routes return 401;
+  bearer token, one-time claim, password login and session cookie work.

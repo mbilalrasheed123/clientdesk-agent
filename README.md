@@ -1,72 +1,82 @@
-# ClientDesk Agent
+# ClientDesk
 
-Gmail inquiry → qualify → quote **draft** → owner approval → email + calendar follow-up + hot lead alert.
-Built for Fly.io Hack-mas. Honest timeline: design + backend + React dashboard were prepared on 25 Dec 2026 (before the event window) at the owner's request; the Fly Sprite + Google connector wiring happens during Hack-mas (26 Dec 2026 onwards, submissions close 1 Jan 2027 midnight PST). Nothing here claims the Sprite exists yet — see `docs/HACKMAS.md` for the exact status. Agent kaam karta hai, lekin bhejta sirf ijazat se hai.
+**Your AI-powered client inquiry desk.** ClientDesk runs on a Fly.io Sprite, reads
+business inquiries from Gmail, qualifies each lead and drafts a priced quote reply
+with Google Gemini through a Sprites connector — and stops at a human approval gate.
+Nothing is ever sent without the owner's explicit approval.
 
-## Run
-```bash
-npm test        # tests, zero dependencies (Node >=22 built-ins only)
-npm run demo    # sample inquiries through the pipeline
-npm start       # API on http://localhost:8787 (mock connector)
-cd frontend && npm install && npm run dev   # React dashboard http://localhost:5173
-```
+- **Live demo:** https://clientdesk-b7q3o.sprites.app/demo — a live, read-only,
+  redacted view of the real dashboard (real counts; names, emails and message
+  content hidden) plus a clearly labelled fictional sample workflow.
+- **Owner dashboard:** password-protected. Real leads, drafts, campaigns and
+  send actions exist only behind owner login.
+
+## What it does
+
+1. **Reads Gmail inquiries** and filters spam into a separate bucket.
+2. **Qualifies leads** (hot / warm / cold) with Gemini via the Sprites connector
+   gateway — the Gemini key lives in the connector, never in this repo or on the
+   Sprite. A rule-based fallback keeps the pipeline working if Gemini is down.
+3. **Drafts quote replies** using only the owner's fixed price list
+   (`data/price-list.json`). Prices are never invented; an exact-price guard
+   rejects drafts that do not match the list.
+4. **Approval gate:** every quote, reminder and campaign email waits in the
+   dashboard. The owner can edit, approve or reject. Approval is the only send
+   path, and the gate cannot be disabled in settings.
+5. **Follow-ups and alerts:** hot-lead alerts, post-quote follow-up reminders
+   (also approval-gated), and a weekly report.
+6. **Email-list campaigns:** import a recipient list (paste or CSV) with name,
+   company, business, city, website, source and problem fields. Duplicates,
+   invalid addresses and opted-out contacts are separated automatically. Each
+   recipient gets a personalised draft; the owner previews samples, approves the
+   campaign, and sending runs in paced batches under a daily limit with an
+   opt-out line in every email. Replies become leads, bounces are tracked, and
+   follow-ups go only to non-repliers — again only after approval.
 
 ## Architecture
-- `src/qualifier.ts` — project/budget/timeline/city extraction, hot/warm/cold, one clarifying question
-- `src/quote.ts` + `data/price-list.json` — quote draft, price only from list, never invented
-- `src/pipeline.ts` — processInquiry (never sends), approveQuote (ONLY send path), reject/edit, watcher
-- `src/connectors.ts` — Mail/Calendar interfaces; Mock for demo, Sprites Google stub for Day 1
-  (key stays with Fly connector gateway, never enters Sprite/repo/frontend)
-- `src/store.ts` — SQLite (node:sqlite): leads, quotes, followups, alerts, settings
-- `src/language.ts` — Roman Urdu / English lock
-- `src/api.ts` — dashboard API (CORS open for local frontend dev), validation + 400/404/409 errors
-- `src/settings.ts` — persisted settings (followupDays, ownerName, hotAlert); approvalGate always true
-- `src/scheduler.ts` — due follow-up alerts (once each) + no-reply reminder drafts, runs every minute
-- `src/alerts.ts` — hot-lead email alert to owner (mock connector; settings toggle + ownerEmail)
-- `src/kb.ts` — knowledge base search; relevant KB snippet added to quote/clarify drafts (seeded, CRUD)
-- `src/templates.ts` — reply templates Roman Urdu/English (clarify/quote/followup seeded, CRUD, {{placeholders}})
-- `src/spam.ts` — spam filter (weighted rules; spam stored, no quote/alert; settings toggle)
-- `src/report.ts` — weekly report (leads, conversion, pipeline value, spam, returning clients)
-- `frontend/` — React + Vite dashboard (`frontend/src/App.jsx` shell, `frontend/src/pages/` Dashboard/Leads/LeadDetail/Settings/Features+Login, mobile hamburger drawer, sample-data fallback with honest offline badge)
-- Docs: `docs/API.md`, `docs/DEMO-SCRIPT.md`, `docs/HACKMAS.md` (Sprite + Google connector plan/status)
 
-## Dashboard API
-| Method | Path | Purpose |
-|---|---|---|
-| GET | /health | health |
-| GET | /api/stats | counts: leads, hot/warm/cold, quotes by status, followups, alerts |
-| GET | /api/leads | lead list (newest first) |
-| GET | /api/leads/:id | lead detail + quotes |
-| POST | /api/inquiries | inject inquiry {fromName,fromEmail,subject,body,threadId?} → qualify+draft |
-| POST | /api/watch | poll connector inbox, process new threads |
-| POST | /api/quotes/:id/approve | approval gate: send email + calendar follow-up |
-| POST | /api/quotes/:id/reject | reject draft |
-| POST | /api/quotes/:id/edit | {draftText} edit draft |
-| GET | /api/followups | follow-up list |
-| POST | /api/followups/:id/done | mark done |
-| GET | /api/alerts | hot lead alerts |
-| POST | /api/alerts/:id/read | mark read |
-| GET | /api/prices | price list + terms |
-| GET/PATCH | /api/settings | followupDays/ownerName/hotAlert/emailAlerts/ownerEmail/spamFilter/noReplyReminder; approval gate always on |
-| POST | /api/scheduler/run | due follow-up alerts + no-reply reminder drafts |
-| GET/POST | /api/kb | knowledge base list / create {title,content,tags} |
-| GET/PATCH/DELETE | /api/kb/:id | KB entry CRUD |
-| GET | /api/kb/search?q= | KB keyword search |
-| GET/POST | /api/templates | reply templates list / create {name,language,category,body} |
-| GET/PATCH/DELETE | /api/templates/:id | template CRUD |
-| POST | /api/templates/:id/render | {leadId?,vars?} rendered text |
-| GET | /api/leads/:id/history | lead memory by email: leads/quotes/events |
-| GET | /api/history?email= | same, by email |
-| GET | /api/reminders | no-reply reminder drafts |
-| POST | /api/reminders/:id/approve | approval gate: send reminder |
-| POST | /api/reminders/:id/reject | reject reminder draft |
-| GET | /api/reports/weekly?days=7 | weekly report + summaryText |
+```
+Gmail inbox ──► Fly Sprite (ClientDesk server)
+                  │  qualify + draft
+                  ▼
+             Sprites connector gateway ──► Google Gemini
+                  │
+                  ▼
+        Owner dashboard (password-protected)
+        review / edit / approve ──► send via Gmail
+        public /demo = live counts, redacted, read-only
+```
 
-Frontend: fetch `http://localhost:8787/api/...` (set base URL via env in frontend).
-Lead fields: id,name,email,project,serviceKey,budget,timeline,city,language,score,status,summary.
-Quote fields: id,leadId,amount,currency,serviceKey,draftText,status(draft/approved/sent/rejected).
+- Zero-dependency Node.js (>= 22) server; SQLite via `node:sqlite`.
+- `src/gemini.ts` — Gemini through the Sprites connector, exact-price guard,
+  rule-based fallback.
+- `src/gmail.ts` — Gmail read/send (manual OAuth, owner-supplied credentials
+  stored only in the Sprite environment).
+- `src/pipeline.ts` — inquiry processing; `approveQuote` is the only send path.
+- `src/campaigns.ts` — list import, validation, personalised drafts, paced
+  batch sending, opt-out / bounce / reply tracking.
+- `src/auth.ts` — owner password (scrypt), session cookie, claim-token setup.
+- `src/public-demo.ts` — redacted live snapshot for the public demo.
+- `dashboard.html` / `demo.html` — professional English UI, mobile-first with
+  bottom navigation, desktop sidebar.
+- `tests/` — Node test suite covering the pipeline, campaigns, auth and demo.
+
+## Run locally
+
+```bash
+npm test        # test suite (mock AI, no network, no email sent)
+npm run demo    # sample inquiries through the pipeline
+npm start       # server on http://localhost:8787
+```
+
+Configuration is via environment variables; see `.env.example` for names only.
+Never commit real values. Gmail setup is documented in `docs/GMAIL-SETUP.md`.
 
 ## Safety rules
-- **Approval gate is the product:** the agent qualifies and drafts; the ONLY send paths are explicit owner approve actions (quote approve, reminder approve). The gate cannot be disabled in settings.
-- No email without explicit approve. No invented prices (price list only). No cold email.
-- No secrets in repo (`.env` ignored, `.env.example` has names only). Real Gmail/Calendar only via the Sprites Google connector after the owner connects it himself; connector credentials stay with Fly's gateway, never in the Sprite, repo, or frontend.
+
+- The approval gate is the product: the agent qualifies and drafts; only an
+  explicit owner approve action sends email.
+- No invented prices, claims or reviews. Sample data is always labelled.
+- No secrets in this repo. Connector credentials stay with Fly's gateway;
+  Gmail credentials stay in the Sprite environment.
+- Private inbox data is never exposed on the public demo.

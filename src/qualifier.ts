@@ -56,8 +56,7 @@ export function qualify(inquiry: Inquiry): Qualification {
 export function clarifyingQuestion(q: Qualification): string | null {
   const first = q.missing[0];
   if (!first) return null;
-  const ur = q.language === "roman-urdu";
-  if (first === "project") return ur ? "Ji, aapko kis type ki website chahiye — business website, online store, ya kuch aur?" : "Could you tell me what type of website you need — business website, online store, or something else?";
-  if (first === "budget") return ur ? "Aapka budget range kya hai taake main sahi option suggest kar sakun?" : "What budget range are you working with, so I can suggest the right option?";
-  return ur ? "Aapko website kab tak chahiye?" : "When do you need the website ready by?";
+  if (first === "project") return "Could you tell me what type of website you need — a business website, an online store, or something else?";
+  if (first === "budget") return "What budget range are you working with, so I can suggest the right option?";
+  return "When do you need the website ready by?";
 }

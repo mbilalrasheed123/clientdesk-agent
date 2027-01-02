@@ -1,4 +1,5 @@
 import type { Inquiry } from "./types.ts";
+import { makeGmailConnector } from "./gmail.ts";
 
 /**
  * Connector boundary. On a Fly Sprite the Google connector holds the API key
@@ -47,6 +48,13 @@ export class SpritesGoogleConnector implements MailConnector, CalendarConnector 
 }
 
 export function makeConnectors(mode = process.env.CONNECTOR_MODE ?? "mock", seed: Inquiry[] = []) {
+  if (mode === "gmail") {
+    // Manual Gmail (OAuth refresh token from env). Hack-mas connector
+    // requirement is met separately by the Gemini Sprites connector.
+    // Calendar stays mock until Google Workspace connector / manual
+    // Calendar wiring; followup records are still created.
+    return { mail: makeGmailConnector(), calendar: new MockCalendarConnector() };
+  }
   if (mode === "sprites") {
     const c = new SpritesGoogleConnector();
     return { mail: c as MailConnector, calendar: c as CalendarConnector };
