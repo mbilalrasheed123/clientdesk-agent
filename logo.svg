@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ClientDesk">
+  <rect width="64" height="64" rx="14" fill="#292524"/>
+  <!-- inbox tray -->
+  <path d="M14 18h36v22H38l-3.2 5.2a4 4 0 0 1-6.6 0L25 40H14z" fill="none" stroke="#F5EFE6" stroke-width="4" stroke-linejoin="round"/>
+  <!-- approval check -->
+  <path d="M24 29.5l5.2 5.2L41 23" fill="none" stroke="#E85D26" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- desk line -->
+  <path d="M18 50h28" stroke="#C2410C" stroke-width="4" stroke-linecap="round"/>
+</svg>

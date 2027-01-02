@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClientDesk — Terracotta Studio</title>
+<title>ClientDesk — Client Inquiry Desk</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
 <style>
 :root{
   --bg:#F7F4EF; --card:#FFFFFF; --ink:#292524; --mut:#78716C; --line:#E7E0D6;
   --acc:#C2410C; --acc-dark:#9A3412; --acc-soft:#FFF1E7; --ok:#15803D; --ok-soft:#EAF7EE;
-  --warn:#B45309; --warn-soft:#FEF6E0; --bad:#B91C1C; --bad-soft:#FDECEC; --radius:16px;
-  --shadow:0 1px 2px rgba(41,37,36,.05),0 8px 24px -18px rgba(41,37,36,.35);
+  --warn:#B45309; --warn-soft:#FEF6E0; --bad:#B91C1C; --bad-soft:#FDECEC; --radius:12px;
+  --shadow:0 1px 2px rgba(41,37,36,.06);
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -37,7 +38,7 @@ label:first-child{margin-top:0}
 .main{flex:1;min-width:0;max-width:1060px;margin:0 auto;padding:16px 16px 96px;width:100%}
 .topbar{display:flex;align-items:center;gap:10px;margin-bottom:2px}
 .topbar .spacer{flex:1}
-.logo{width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center;font-size:16px;flex:none}
+.logo{width:38px;height:38px;border-radius:9px;flex:none;box-shadow:0 1px 2px rgba(41,37,36,.18)} .brand-name{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2} .brand-sub{font-size:12.5px;color:var(--mut);line-height:1.3}
 .topbar h1{font-size:19px;margin:0;letter-spacing:-.02em}
 .topbar .sub{color:var(--mut);font-size:13px}
 .pills{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin:10px 0 2px;padding-bottom:2px;scrollbar-width:none}
@@ -45,15 +46,15 @@ label:first-child{margin-top:0}
 .pill{font-size:11.5px;font-weight:650;padding:4px 9px;border-radius:999px;white-space:nowrap;flex:none;background:#fff;border:1px solid var(--line);color:#57534E}
 .pill.on{background:var(--ok-soft);border-color:#BEE6C9;color:var(--ok)}
 .pill.acc{background:var(--acc-soft);border-color:#F0C9AE;color:var(--acc-dark)}
-h2.view{font-size:23px;letter-spacing:-.02em;margin:14px 0 3px}
+h2.view{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:18px 0 4px}
 .lede{color:var(--mut);margin:0 0 12px;font-size:14px;max-width:640px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
 .card h3{margin:0 0 6px;font-size:16.5px}
 .mut{color:var(--mut)} .small{font-size:13px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
-.kpi .lab{font-size:11.5px;font-weight:750;letter-spacing:.09em;color:var(--mut);text-transform:uppercase}
-.kpi b{font-size:29px;display:block;line-height:1.15;letter-spacing:-.02em}
+.kpi .lab{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mut)}
+.kpi b{font-size:27px;font-weight:700;display:block;line-height:1.15;letter-spacing:-.02em}
 .kpi .note{font-size:13px;color:var(--mut)}
 .kpi.hot b{color:var(--acc)}
 .bars{margin-top:8px}
@@ -107,7 +108,7 @@ nav.bottom button.active{color:var(--acc-dark);background:var(--acc-soft)}
 @media(min-width:860px){
   .side{display:flex;flex-direction:column;gap:4px;width:238px;flex:none;background:#fff;border-right:1px solid var(--line);padding:24px 16px;position:sticky;top:0;height:100vh}
   .side .brand{display:flex;gap:11px;align-items:center;margin-bottom:22px}
-  .side button{text-align:left;background:none;border:0;padding:8px 12px;border-radius:10px;font-size:14px;width:100%};font-weight:650;color:#57534E}
+  .side button{text-align:left;background:none;border:0;padding:8px 12px;border-radius:8px;font-size:14px;width:100%;font-weight:600;color:#57534E}
   .side button.active{background:var(--acc-soft);color:var(--acc-dark)}
   .side .foot{margin-top:auto;font-size:12.5px;color:var(--mut)}
   nav.bottom{display:none}
@@ -121,12 +122,12 @@ nav.bottom button.active{color:var(--acc-dark);background:var(--acc-soft)}
 <body>
 <div class="shell">
   <aside class="side">
-    <div class="brand"><div class="logo">CD</div><div><b>ClientDesk</b><div class="small mut">Terracotta Studio</div></div></div>
+    <div class="brand"><div class="logo"><img src="/logo.svg" alt="ClientDesk logo" width="38" height="38" style="display:block;border-radius:9px"></div><div><div class="brand-name">ClientDesk</div><div class="brand-sub">Client inquiry desk</div></div></div>
     <div id="sidenav"></div>
-    <div class="foot">Real inbox only. Nothing sends without your approval.<form method="post" action="/logout" style="margin-top:12px"><button class="btn small ghost" type="submit">Sign out</button></form></div>
+    <div class="foot">Nothing sends without your approval.<form method="post" action="/logout" style="margin-top:12px"><button class="btn small ghost" type="submit">Sign out</button></form></div>
   </aside>
   <main class="main">
-    <div class="topbar"><div class="logo">CD</div><div><h1>ClientDesk</h1><div class="sub">Real inbox only · approval gate on</div></div><div class="spacer"></div><form method="post" action="/logout" style="margin:0"><button class="btn small ghost" type="submit">Sign out</button></form></div>
+    <div class="topbar"><div class="logo"><img src="/logo.svg" alt="ClientDesk logo" width="38" height="38" style="display:block;border-radius:9px"></div><div><h1>ClientDesk</h1><div class="sub">Inbox · Leads · Approvals</div></div><div class="spacer"></div><form method="post" action="/logout" style="margin:0"><button class="btn small ghost" type="submit">Sign out</button></form></div>
     <div class="pills" id="pills"><span class="pill">Loading…</span></div>
     <div id="banner"></div>
     <section id="view"><div class="skel">Loading dashboard…</div></section>
